@@ -41,6 +41,37 @@ bash ./scripts/bootstrap-wsl.sh
 
 スクリプトは基本ツール、GitHub CLI、mise、OpenCode、Oh My ZshとZshプラグインを導入し、Dockerへの接続を確認。既存の `~/.zshrc` は上書きしない。必要に応じて `chsh -s /usr/bin/zsh` を実行し、再ログイン。
 
+### WSLでBitwarden SSH Agentを使う場合
+
+この設定は**初期状態では無効**。Bitwardenを使わない環境では、以下の操作は不要で、既存のSSH Agent設定も変更しない。
+
+1. WindowsのPowerShellで中継ツールをインストールし、WSLターミナルを開き直す。
+
+   ```powershell
+   winget install --id albertony.npiperelay --exact
+   ```
+
+2. WindowsのBitwardenデスクトップアプリを起動・ロック解除し、SSH Agentを有効にする。
+
+3. WSLで中継ツールを確認し、セットアップのオプションで有効化する。`socat` はセットアップで導入される。
+
+   ```sh
+   command -v npiperelay.exe
+   bash ./scripts/bootstrap-wsl.sh --bitwarden
+   ```
+
+   `command -v` でパスが表示されない場合は、Windows側のインストール先とWSLのPATHを確認する。
+
+4. セットアップがコピーした `~/.zshrc` を使う場合は追加設定不要。既存の `~/.zshrc` は上書きされない。独自の `~/.zshrc` やBashを使う場合は、`~/.zshrc` または `~/.bashrc` に次の行を追加する。
+
+   ```sh
+   [ ! -f "$HOME/.config/dotfiles/bitwarden-agent-enabled" ] || source "$HOME/.config/dotfiles/bitwarden-agent.sh"
+   ```
+
+5. 新しいターミナルで `ssh-add -l` を実行し、Bitwardenの鍵が表示されることを確認する。
+
+無効にするには `bash ./scripts/bootstrap-wsl.sh --no-bitwarden` を実行し、新しいターミナルを開く。オプションなしで再実行した場合は現在の設定を維持する。起動済みの中継や既存シェルの環境変数は残る。秘密鍵はWSLにコピーされないが、同じLinuxユーザーのプログラムはAgentに署名を要求できるため、Bitwardenの承認画面を確認する。詳細は `docs/remote-access.md` を参照。
+
 ## セットアップ：Mac mini
 
 ### 1. 準備

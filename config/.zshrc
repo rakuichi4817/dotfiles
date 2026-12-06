@@ -27,6 +27,11 @@ if command -v direnv >/dev/null 2>&1; then
   eval "$(direnv hook zsh)"
 fi
 
+# セットアップで有効化した場合のみWindowsのBitwarden SSH Agentを使う。
+if [[ -f "$HOME/.config/dotfiles/bitwarden-agent-enabled" && -r "$HOME/.config/dotfiles/bitwarden-agent.sh" ]]; then
+  source "$HOME/.config/dotfiles/bitwarden-agent.sh"
+fi
+
 # Ubuntuのパッケージを使用。構文ハイライトは最後に読み込む。
 if [[ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
   source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
