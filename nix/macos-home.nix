@@ -1,18 +1,18 @@
-{ lib, pkgs, username, ... }:
+{ pkgs, username, ... }:
 {
   # 対象ユーザー名は適用時に flake.nix から渡される。
   home.username = username;
-  home.homeDirectory = if pkgs.stdenv.isDarwin then "/Users/${username}" else "/home/${username}";
+  home.homeDirectory = "/Users/${username}";
   # Home Manager の互換性を保つための値。更新のたびに変更する必要はない。
   home.stateVersion = "24.11";
 
-  # Mac と WSL の両方に入れるコマンド。
+  # Macのユーザー環境で使うコマンド。
   home.packages = with pkgs; [
     git gh gh-stack jq curl wget unzip opencode
   ];
 
   # 既定ブラウザはユーザー単位のため、GUI ログイン後に設定する。
-  launchd.agents.default-browser = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+  launchd.agents.default-browser = {
     enable = true;
     config = {
       ProgramArguments = [
@@ -28,7 +28,7 @@
   };
 
   # Bitwarden の SSH Agent は GUI ログイン後に利用できる。
-  launchd.agents.bitwarden = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+  launchd.agents.bitwarden = {
     enable = true;
     config = {
       ProgramArguments = [ "/usr/bin/open" "-g" "-a" "/Applications/Bitwarden.app" ];
@@ -37,33 +37,42 @@
   };
 
   programs.home-manager.enable = true;
-  # mise 本体は Nix で管理し、ランタイムのバージョンは mise に任せる。
   programs.mise = {
     enable = true;
     enableZshIntegration = true;
   };
-  # ディレクトリごとの環境設定を Zsh で読み込めるようにする。
   programs.direnv = {
     enable = true;
     enableZshIntegration = true;
   };
-  # Zsh の設定は Mac と WSL で共通。Home Manager が設定ファイルを生成する。
+  # Zshとプラグインの設定はHome Managerで管理する。
   programs.zsh = {
     enable = true;
-    initContent = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
-      # SSH 接続元から転送された Agent を優先し、それ以外は Bitwarden を使う。
+    initContent = ''
+      # 日本語ロケールと旧設定の一覧表示を引き継ぐ。
+      export LANG="ja_JP.UTF-8"
+      export LC_CTYPE="ja_JP.UTF-8"
+      alias ll='ls -lah'
+
+      # 旧設定の履歴オプションを引き継ぐ。
+      setopt APPEND_HISTORY INC_APPEND_HISTORY SHARE_HISTORY EXTENDED_HISTORY
+      setopt HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS
+
+      # 転送されたSSH Agentを優先し、なければローカルのBitwardenを使う。
       if [[ -S "$HOME/.bitwarden-ssh-agent.sock" ]] &&
          [[ -z "$SSH_CONNECTION" || -z "$SSH_AUTH_SOCK" || ! -S "$SSH_AUTH_SOCK" ]]; then
         export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
       fi
     '';
     enableCompletion = true;
+    history.size = 100000;
+    history.save = 100000;
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
     oh-my-zsh = {
       enable = true;
       plugins = [ "git" ];
-      theme = "robbyrussell";
+      theme = "gozilla";
     };
   };
 }

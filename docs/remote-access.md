@@ -1,0 +1,63 @@
+# リモートアクセス：Tailscale・SSH・Bitwarden
+
+## 接続構成
+
+WindowsからTailscale経由でMac miniへSSH接続。SSHサーバーは公開鍵認証のみ。家庭内ネットワークやルーターの外部到達性は別途確認。Tailscaleの利用と、SSH接続をTailscaleだけに制限するファイアウォール設定は別。
+
+### Tailscale
+
+Mac miniとWindowsにTailscaleをインストールし、同じtailnetにログイン。MacではHomebrewの `tailscale-app` を導入。Windowsは[公式ダウンロード](https://tailscale.com/download/windows)を利用。
+
+接続先のTailscale IPまたはMagicDNS名はTailscaleアプリで確認。再起動後の接続にはアプリの起動・ログインが必要。FileVault解除が必要な場合、遠隔接続前にローカル解除が必要なことあり。
+
+## Mac miniへSSH接続
+
+BitwardenにMac miniログイン用SSH鍵を作成し、公開鍵をMac miniの `~/.ssh/authorized_keys` に登録。GitHub用鍵と分けると用途ごとに失効可能。秘密鍵はMac miniやリポジトリにコピーしない。
+
+Windows PowerShellから接続。
+
+```powershell
+ssh <Mac miniのユーザー名>@<Tailscale IPまたはMagicDNS名>
+```
+
+初回はホスト鍵の確認が表示される。指紋を確認してから登録。
+
+## Bitwarden SSH Agent
+
+Mac miniのBitwardenデスクトップアプリはGUIログイン後に起動し、ローカル作業時のSSH Agentとして利用。BitwardenでSSH Agentを有効化し、鍵使用時の承認頻度を選択。保管庫ロック中は解除を求められる場合あり。
+
+### WindowsからAgentを転送する
+
+Windows側でBitwarden SSH AgentをWindows OpenSSHから利用可能にする。Bitwarden公式の[SSH Agent手順](https://bitwarden.com/help/ssh-agent/)を参照。PowerShellで `ssh-add -l` を実行し、鍵を確認。
+
+接続元Windowsの `%USERPROFILE%\.ssh\config` にMac mini専用の設定を追加。
+
+```sshconfig
+Host mac-mini
+  HostName <Mac miniのTailscale IPまたはMagicDNS名>
+  User <Mac miniのユーザー名>
+  ForwardAgent yes
+```
+
+```powershell
+ssh mac-mini
+```
+
+SSH接続後、Mac mini上で以下を実行し、転送AgentとGitHub認証を確認。
+
+```sh
+ssh-add -l
+ssh -T git@github.com
+```
+
+Agent転送では接続先から接続元Agentへ署名要求を出せるため、信頼する接続先だけに有効化。Mac miniでは転送Agentがある場合に優先。
+
+## WSLから使う場合
+
+WSL2はWindowsのSSH Agentを自動共有しない。WSLからBitwarden鍵を使うには、Windowsのnamed pipeとWSLのUnix socketを中継する追加設定が必要。Mac miniへの接続だけならWindows PowerShellからSSHするのが簡単。
+
+## 監視と復旧
+
+PrometheusとOpenTelemetry CollectorはMac上で常駐。Prometheusは `http://127.0.0.1:9090` で待ち受け、保存先は `/var/db/prometheus`。保持期間は15日、保存サイズの目安は2 GB。WALなどにより実使用量が上限を超える場合あり。
+
+Mac停止中は監視も停止。外部に監視画面を直接公開せず、SSHのポート転送などを利用。FileVault解除とバックアップも別途考慮。

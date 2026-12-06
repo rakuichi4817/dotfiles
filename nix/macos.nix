@@ -1,7 +1,7 @@
 { username, ... }:
 {
   # 監視の設定は見通しのため別ファイルに分ける。
-  imports = [ ./monitoring.nix ];
+  imports = [ ./macos/monitoring.nix ];
 
   # Mac mini M4 は Apple Silicon（ARM64）。
   nixpkgs.hostPlatform = "aarch64-darwin";
