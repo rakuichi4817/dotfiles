@@ -27,6 +27,16 @@
     };
   };
 
+  # 入力ソースはユーザーの GUI セッションで登録し、ログイン時に日本語を選択する。
+  launchd.agents.google-japanese-input = {
+    enable = true;
+    config = {
+      ProgramArguments = [ "/usr/bin/swift" "${./macos/google-japanese-input.swift}" ];
+      RunAtLoad = true;
+      StandardErrorPath = "/tmp/google-japanese-input.log";
+    };
+  };
+
   # Bitwarden の SSH Agent は GUI ログイン後に利用できる。
   launchd.agents.bitwarden = {
     enable = true;

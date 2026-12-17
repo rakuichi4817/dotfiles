@@ -5,7 +5,7 @@ Mac miniはNix、Ubuntu on WSLはaptと各ツールの公式インストーラ�
 | 環境 | 管理するもの |
 |---|---|
 | WSL | apt、mise、OpenCode、Oh My Zshなど。ツールごとに更新 |
-| Mac | Nix/Home Manager、Bitwarden、Tailscale、VS Code、Docker Desktop、Google Chrome、Prometheus |
+| Mac | Nix/Home Manager、Bitwarden、Tailscale、VS Code、Docker Desktop、Google Chrome、Google 日本語入力、Prometheus |
 
 Macのmise本体はNix、WSLでは公式インストーラーで管理。Node.jsなどのランタイムはmiseで管理。
 
@@ -79,6 +79,7 @@ sudo ./result/activate
 - パスキーをBitwardenで使う場合、Bitwardenの「設定 → アプリ設定 → パスキープロバイダー → システム設定で管理」からmacOSの「一般 → 自動入力とパスワード」でBitwardenを有効化。
 - Tailscaleにログイン。macOSがネットワーク拡張の許可を求めたら承認。
 - Docker Desktopを起動し、初回設定。
+- Google 日本語入力は GUI ログイン時に入力ソースへの追加・選択を試みる。環境によっては自動選択に失敗するため、失敗時は `/tmp/google-japanese-input.log` を確認し、「システム設定 → キーボード → テキスト入力 → 入力ソース」から手動で追加・選択する。標準の日本語入力は削除しない。
 - `gh auth login` でGitHubにログイン。
 - `ssh-add -l` と `ssh -T git@github.com` でSSH AgentとGitHub接続を確認。
 - Prometheusは `http://127.0.0.1:9090` で確認。

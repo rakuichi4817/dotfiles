@@ -35,7 +35,7 @@
   # GUI アプリは Homebrew で管理。既存アプリの自動削除・自動更新はしない。
   homebrew = {
     enable = true;
-    casks = [ "bitwarden" "docker" "google-chrome" "tailscale-app" "visual-studio-code" ];
+    casks = [ "bitwarden" "docker" "google-chrome" "google-japanese-ime" "tailscale-app" "visual-studio-code" ];
     onActivation.cleanup = "none";
     onActivation.autoUpdate = false;
     onActivation.upgrade = false;
