@@ -5,7 +5,7 @@ Mac miniはNix、Ubuntu on WSLはaptと各ツールの公式インストーラ�
 | 環境 | 管理するもの |
 |---|---|
 | WSL | apt、mise、OpenCode、Oh My Zshなど。ツールごとに更新 |
-| Mac | Nix/Home Manager、Bitwarden、Tailscale、VS Code、Docker Desktop、Google Chrome、Google 日本語入力、Prometheus |
+| Mac | Nix/Home Manager、Bitwarden、ChatGPT、Tailscale、VS Code、Docker Desktop、Google Chrome、Google 日本語入力、Prometheus |
 
 Macのmise本体はNix、WSLでは公式インストーラーで管理。Node.jsなどのランタイムはmiseで管理。
 
