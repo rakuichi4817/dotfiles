@@ -4,6 +4,22 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+bitwarden=""
+for arg in "$@"; do
+  case "$arg" in
+    --bitwarden) bitwarden=enabled ;;
+    --no-bitwarden) bitwarden=disabled ;;
+    -h|--help)
+      echo "使い方: bash ./scripts/bootstrap-wsl.sh [--bitwarden|--no-bitwarden]"
+      exit 0
+      ;;
+    *)
+      echo "不明なオプション: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
 step() { printf '\n==> %s\n' "$*"; }
 warn() { printf '注意: %s\n' "$*" >&2; }
 
@@ -16,7 +32,7 @@ fi
 step "aptの基本ツールとZshプラグインを導入"
 sudo apt update
 sudo apt install -y build-essential ca-certificates curl direnv git jq locales \
-  unzip wget zsh zsh-autosuggestions zsh-syntax-highlighting
+  socat unzip wget zsh zsh-autosuggestions zsh-syntax-highlighting
 sudo locale-gen ja_JP.UTF-8
 
 # 既存のghは変更しない。未導入ならUbuntuのパッケージを使用。
@@ -52,8 +68,22 @@ fi
 if [[ -e "$HOME/.zshrc" || -L "$HOME/.zshrc" ]]; then
   echo "既存の ~/.zshrc を保持。必要に応じて $REPO_DIR/config/.zshrc を参照"
 else
-  ln -s "$REPO_DIR/config/.zshrc" "$HOME/.zshrc"
-  echo "~/.zshrc にWSL用設定へのリンクを作成"
+  cp "$REPO_DIR/config/.zshrc" "$HOME/.zshrc"
+  echo "WSL用設定を ~/.zshrc にコピー"
+fi
+
+step "Bitwarden SSH Agentの中継を確認"
+mkdir -p "$HOME/.config/dotfiles"
+cp "$REPO_DIR/config/bitwarden-agent.sh" "$HOME/.config/dotfiles/bitwarden-agent.sh"
+if [[ "$bitwarden" == enabled ]]; then
+  touch "$HOME/.config/dotfiles/bitwarden-agent-enabled"
+  echo "Bitwarden SSH Agentを有効化"
+elif [[ "$bitwarden" == disabled ]]; then
+  rm -f "$HOME/.config/dotfiles/bitwarden-agent-enabled"
+  echo "Bitwarden SSH Agentを無効化"
+fi
+if [[ -f "$HOME/.config/dotfiles/bitwarden-agent-enabled" ]] && ! command -v npiperelay.exe >/dev/null 2>&1; then
+  warn "npiperelay.exeが見つからない。Windowsで winget install --id albertony.npiperelay --exact を実行し、WSLターミナルを開き直す"
 fi
 
 # gh-stackはCLI拡張として管理。認証などで失敗した場合は手動導入を案内。
