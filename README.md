@@ -37,6 +37,8 @@ sudo ./result/activate
 
 初回はBitwardenでSSH Agentを有効化し、Tailscaleにログイン、Docker Desktopを起動する。必要に応じて `gh auth login` を実行する。ChromeのデフォルトブラウザとGoogle日本語入力の設定はGUIログイン時に試みるため、手動変更が次のログイン時に戻る場合がある。日本語入力の自動選択に失敗した場合は `/tmp/google-japanese-input.log` を確認し、システム設定で追加する。Prometheusは `http://127.0.0.1:9090` で確認できる。
 
+Grafanaは `http://127.0.0.1:3000` でログインせず閲覧できる。リモート接続と公開範囲は[監視と復旧](docs/remote-access.md#監視と復旧)を参照。
+
 ## Ubuntu on WSL
 
 Windows側でDocker DesktopのWSL Integrationを有効化し、WSLで実行する。

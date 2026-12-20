@@ -80,6 +80,24 @@ command -v npiperelay.exe
 
 ## 監視と復旧
 
-PrometheusとOpenTelemetry CollectorはMac上で常駐。Prometheusは `http://127.0.0.1:9090` で待ち受け、保存先は `/var/db/prometheus`。保持期間は15日、保存サイズの目安は2 GB。WALなどにより実使用量が上限を超える場合あり。
+Mac上でOpenTelemetry Collector、Prometheus、Grafanaがlaunchdで常駐。Collectorが15秒ごとに収集し、Prometheusに送信する。Prometheusの保存先は `/var/db/prometheus`。保持期間は15日、保存サイズの目安は2 GB。WALなどにより実使用量が上限を超える場合あり。
+
+| 画面 | Macから | Tailscale接続中の別端末から |
+| --- | --- | --- |
+| Grafana | `http://127.0.0.1:3000` | `http://<MacのTailscale IPまたはMagicDNS名>:3000` |
+| Prometheus | `http://127.0.0.1:9090` | `http://<MacのTailscale IPまたはMagicDNS名>:9090` |
+
+両方とも `0.0.0.0` で待ち受けるため、ファイアウォール次第でLANからもアクセス可能。Tailscale限定ではない。Prometheusは認証なし。Grafanaは匿名閲覧（Viewer）を有効にしている。到達できる人はダッシュボードの閲覧に加えてPrometheusへのクエリも実行できる。信頼できるネットワークからのみアクセスを許可すること。
+
+自宅LANとTailscaleからの利用を想定。GrafanaのログインフォームとBasic認証を無効にし、初期管理者は作成しない。永続データは `/var/db/grafana/data` に保存される。
+
+ホームの「Mac mini」でCPU使用率、メモリ、ディスク使用率、ネットワーク送受信速度を確認する。ネットワークは `en0` などの合計で、VPNの仮想インターフェースは含めない。ダッシュボードとデータソースは `macos/nix/grafana.nix` で管理する。起動できない場合は `launchctl print system/org.nixos.grafana` と `sudo tail /var/db/grafana/data/grafana{,.error}.log` で確認する。
+
+下段にはディスク空き容量とスワップの推移、メモリ・CPUのプロセス別上位10件を表示する。スワップはmacOSが自動管理し、未確保なら合計も使用量も0になる。
+
+- ランキングは表示期間の終了時点で集計する。過去の順位を見るには時間範囲の終了時刻を変更する。直近45秒にメモリのサンプルがないプロセスは除外する。
+- メモリはプロセス単位の常駐メモリ（RSS）。共有領域を含むため、合計はMac全体の使用量とは一致しない。CPUは直近1分の平均で、1コアを使い切ると100%。複数コアを使うと100%を超える。
+- macOSの保護対象など、情報を取得できないプロセスもある。プロセス名とPIDは匿名で参照可能。コマンドライン、フルパス、所有者は保存しない。
+- 上位10件に絞るのは表示時のみ。収集対象のプロセスが多いほど時系列が増え、容量制限で15日より早く古いデータが削除される場合がある。
 
 Mac停止中は監視も停止。外部に監視画面を直接公開せず、SSHのポート転送などを利用。FileVault解除とバックアップも別途考慮。
