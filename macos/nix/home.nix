@@ -41,5 +41,14 @@
     };
   };
 
+  # GUI ログイン時に Docker Desktop をバックグラウンドで起動する。
+  launchd.agents.docker-desktop = {
+    enable = true;
+    config = {
+      ProgramArguments = [ "/usr/bin/open" "-g" "-a" "/Applications/Docker.app" ];
+      RunAtLoad = true;
+    };
+  };
+
   programs.home-manager.enable = true;
 }

@@ -35,7 +35,7 @@ sudo ./result/activate
 
 旧Nix設定から移行する場合、Home Manager管理の `~/.zshrc` が適用時に削除されることがある。適用後に確認し、存在しなければ `cp shell/.zshrc ~/.zshrc` を実行する。残っている場合は内容を確認してから必要に応じて置き換える。新しいターミナルで `command -v git mise opencode` を確認する。
 
-初回はBitwardenでSSH Agentを有効化し、Tailscaleにログイン、Docker Desktopを起動する。必要に応じて `gh auth login` を実行する。ChromeのデフォルトブラウザとGoogle日本語入力の設定はGUIログイン時に試みるため、手動変更が次のログイン時に戻る場合がある。日本語入力の自動選択に失敗した場合は `/tmp/google-japanese-input.log` を確認し、システム設定で追加する。Prometheusは `http://127.0.0.1:9090` で確認できる。
+初回はBitwardenでSSH Agentを有効化し、Tailscaleにログインする。Docker DesktopはHome ManagerのLaunchAgentがGUIログイン時に自動起動する。初回はDocker Desktopの画面でセットアップを完了する。必要に応じて `gh auth login` を実行する。ChromeのデフォルトブラウザとGoogle日本語入力の設定はGUIログイン時に試みるため、手動変更が次のログイン時に戻る場合がある。日本語入力の自動選択に失敗した場合は `/tmp/google-japanese-input.log` を確認し、システム設定で追加する。Prometheusは `http://127.0.0.1:9090` で確認できる。
 
 Grafanaは `http://127.0.0.1:3000` でログインせず閲覧できる。リモート接続と公開範囲は[監視と復旧](docs/remote-access.md#監視と復旧)を参照。
 
