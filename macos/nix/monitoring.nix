@@ -38,7 +38,7 @@ let
       --storage.tsdb.path=/var/db/prometheus \
       --storage.tsdb.retention.time=15d \
       --storage.tsdb.retention.size=2GB \
-      --web.listen-address=127.0.0.1:9090 \
+      --web.listen-address=0.0.0.0:9090 \
       --web.enable-otlp-receiver
   '';
 in {
