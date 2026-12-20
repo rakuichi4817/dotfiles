@@ -10,7 +10,7 @@ for arg in "$@"; do
     --bitwarden) bitwarden=enabled ;;
     --no-bitwarden) bitwarden=disabled ;;
     -h|--help)
-      echo "使い方: bash ./scripts/bootstrap-wsl.sh [--bitwarden|--no-bitwarden]"
+      echo "使い方: bash ./wsl/bootstrap.sh [--bitwarden|--no-bitwarden]"
       exit 0
       ;;
     *)
@@ -66,15 +66,15 @@ else
   git clone https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
 fi
 if [[ -e "$HOME/.zshrc" || -L "$HOME/.zshrc" ]]; then
-  echo "既存の ~/.zshrc を保持。必要に応じて $REPO_DIR/config/.zshrc を参照"
+  echo "既存の ~/.zshrc を保持。必要に応じて $REPO_DIR/shell/.zshrc を参照"
 else
-  cp "$REPO_DIR/config/.zshrc" "$HOME/.zshrc"
+  cp "$REPO_DIR/shell/.zshrc" "$HOME/.zshrc"
   echo "WSL用設定を ~/.zshrc にコピー"
 fi
 
 step "Bitwarden SSH Agentの中継を確認"
 mkdir -p "$HOME/.config/dotfiles"
-cp "$REPO_DIR/config/bitwarden-agent.sh" "$HOME/.config/dotfiles/bitwarden-agent.sh"
+cp "$SCRIPT_DIR/bitwarden-agent.sh" "$HOME/.config/dotfiles/bitwarden-agent.sh"
 if [[ "$bitwarden" == enabled ]]; then
   touch "$HOME/.config/dotfiles/bitwarden-agent-enabled"
   echo "Bitwarden SSH Agentを有効化"

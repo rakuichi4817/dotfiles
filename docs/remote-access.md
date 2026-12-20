@@ -60,13 +60,13 @@ WSL2ではWindowsのnamed pipeとWSLのUnix socketを中継する。Windows Powe
 winget install --id albertony.npiperelay --exact
 ```
 
-WindowsでBitwardenデスクトップアプリを起動・ロック解除し、SSH Agentを有効化。WSLでは `scripts/bootstrap-wsl.sh` が `socat` を導入する。既にセットアップ済みなら `sudo apt install socat` でも導入できる。
+WindowsでBitwardenデスクトップアプリを起動・ロック解除し、SSH Agentを有効化。WSLでは `wsl/bootstrap.sh` が `socat` を導入する。既にセットアップ済みなら `sudo apt install socat` でも導入できる。
 
 ```bash
 command -v npiperelay.exe
 ```
 
-パスが表示されない場合はWindowsでのインストール先とWSLのPATHを確認する。中継は初期状態では無効。Bitwardenを使う環境で `bash ./scripts/bootstrap-wsl.sh --bitwarden` を実行して有効化する。オプションなしの再実行では現在の設定を維持する。セットアップがコピーしたZsh設定では追加設定は不要。
+パスが表示されない場合はWindowsでのインストール先とWSLのPATHを確認する。中継は初期状態では無効。Bitwardenを使う環境で `bash ./wsl/bootstrap.sh --bitwarden` を実行して有効化する。オプションなしの再実行では現在の設定を維持する。セットアップがコピーしたZsh設定では追加設定は不要。
 
 独自のZsh設定やBashを使う場合は、以下を `~/.zshrc` または `~/.bashrc` に追加する。
 
@@ -76,7 +76,7 @@ command -v npiperelay.exe
 
 新しいターミナルで `ssh-add -l` を実行して鍵を確認。鍵使用時にはBitwarden側で承認が必要な場合がある。秘密鍵をWSLにコピーせずWindowsに署名を依頼する。ソケットの `mode=600` は他のLinuxユーザーからの利用を制限するが、同じユーザーのプログラムは利用できるためBitwardenの承認画面も確認する。
 
-無効にするには `bash ./scripts/bootstrap-wsl.sh --no-bitwarden` を実行し、新しいターミナルを開く。起動済みの中継や既存のシェルの環境変数はそのまま残る。
+無効にするには `bash ./wsl/bootstrap.sh --no-bitwarden` を実行し、新しいターミナルを開く。起動済みの中継や既存のシェルの環境変数はそのまま残る。
 
 ## 監視と復旧
 

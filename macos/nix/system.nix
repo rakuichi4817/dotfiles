@@ -1,7 +1,7 @@
 { username, ... }:
 {
   # 監視の設定は見通しのため別ファイルに分ける。
-  imports = [ ./macos/monitoring.nix ];
+  imports = [ ./monitoring.nix ];
 
   # Mac mini M4 は Apple Silicon（ARM64）。
   nixpkgs.hostPlatform = "aarch64-darwin";
@@ -31,13 +31,5 @@
   system.defaults = {
     NSGlobalDomain.AppleShowAllExtensions = true;
     dock.autohide = true;
-  };
-  # GUI アプリは Homebrew で管理。既存アプリの自動削除・自動更新はしない。
-  homebrew = {
-    enable = true;
-    casks = [ "bitwarden" "chatgpt" "docker-desktop" "google-chrome" "google-japanese-ime" "tailscale-app" "visual-studio-code" ];
-    onActivation.cleanup = "none";
-    onActivation.autoUpdate = false;
-    onActivation.upgrade = false;
   };
 }
