@@ -98,18 +98,24 @@ let
             type: file
             options:
               path: ${dashboard}
+          - name: External
+            type: file
+            folder: External
+            options:
+              path: ${base}/dashboards
       '')
     ];
   };
   plugins = pkgs.linkFarm "grafana-plugins" {
     prometheus = pkgs.grafanaPlugins.prometheus;
+    loki = pkgs.grafanaPlugins.loki;
   };
   config = pkgs.writeText "grafana.ini" ''
     [paths]
     data = ${base}/data
     plugins = ${plugins}
     logs = ${base}/data/logs
-    provisioning = ${provisioning}
+    provisioning = ${base}/provisioning
     [server]
     http_addr = 0.0.0.0
     http_port = 3000
@@ -140,7 +146,13 @@ in {
       umask 077
       /usr/bin/install -d -o root -g _www -m 0750 ${base}
       /usr/bin/install -d -o _www -g _www -m 0700 ${base}/data
-      if [ ! -s ${base}/secret-key ]; then
+    # 外部の定義は管理者が配置し、Grafana には読み取りだけを許可する。
+    /usr/bin/install -d -o root -g _www -m 0750 \
+      ${base}/dashboards ${base}/provisioning ${base}/provisioning/datasources
+    for part in dashboards plugins alerting datasources/prometheus.yaml; do
+      /bin/ln -sfn "${provisioning}/$part" "${base}/provisioning/$part"
+    done
+    if [ ! -s ${base}/secret-key ]; then
         /usr/bin/openssl rand -hex 32 > ${base}/secret-key
       fi
       chown root:_www ${base}/secret-key
