@@ -1,15 +1,19 @@
-{ pkgs, ... }:
+{ pkgs, waitForNix, ... }:
 let
   base = "/var/db/grafana";
   datasource = { type = "prometheus"; uid = "mac-prometheus"; };
   target = refId: legendFormat: expr: { inherit refId legendFormat expr; };
-  panel = id: title: unit: targets: {
+  # 既存のパネル ID とリンクを保ったまま、CPU と GPU を上段に並べる。
+  order = [ 1 9 2 10 5 11 3 6 7 8 4 ];
+  panel = id: title: unit: targets:
+    let pos = pkgs.lib.lists.findFirstIndex (n: n == id) (throw "Missing panel ${toString id}") order;
+    in {
     inherit id title datasource targets;
     type = "timeseries";
     gridPos = {
-      x = if pkgs.lib.mod id 2 == 1 then 0 else 12;
-      y = builtins.div (id - 1) 2 * 10;
-      w = 12;
+      x = if pkgs.lib.mod pos 2 == 0 then 0 else 12;
+      y = builtins.div pos 2 * 10;
+      w = if id == 4 then 24 else 12;
       h = 10;
     };
     fieldConfig.defaults = { inherit unit; min = 0; }
@@ -40,13 +44,28 @@ let
   disk = "system_filesystem_usage_bytes";
   dashboard = pkgs.writeTextDir "mac-mini.json" (builtins.toJSON {
     uid = "mac-mini";
-    title = "Mac mini";
+    title = "Mac mini · システム";
+    tags = [ "homelab" ];
+    links = [{
+      type = "dashboards"; title = "監視"; tags = [ "homelab" ];
+      asDropdown = false; keepTime = true; includeVars = false;
+    }];
     schemaVersion = 39;
     refresh = "15s";
     time = { from = "now-3h"; to = "now"; };
     panels = [
       (panel 1 "CPU 使用率" "percent" [
         (target "A" "使用率" ''100 * sum(rate(${cpu}{state!="idle"}[$__rate_interval])) / sum(rate(${cpu}[$__rate_interval]))'')
+      ])
+      (panel 9 "GPU 使用率（Mac 全体）" "percent" [
+        (target "A" "GPU" "mac_gpu_utilization_percent and (timestamp(mac_gpu_utilization_percent) > time() - 45)")
+      ])
+      (panel 10 "GPU のユニファイドメモリ" "bytes" [
+        (target "A" "使用中" "mac_gpu_memory_in_use_bytes")
+        (target "B" "割り当て済み" "mac_gpu_memory_allocated_bytes")
+      ])
+      (panel 11 "メモリプレッシャー（1 正常・2 警告・4 危険）" "short" [
+        (target "A" "圧迫度" "mac_memory_pressure_level")
       ])
       (panel 2 "メモリ" "bytes" [
         (target "A" "使用中" ''system_memory_usage_bytes{state="used"}'')
@@ -117,8 +136,10 @@ let
     logs = ${base}/data/logs
     provisioning = ${base}/provisioning
     [server]
-    http_addr = 0.0.0.0
+    http_addr = 127.0.0.1
     http_port = 3000
+    root_url = $__file{${base}/root-url}
+    serve_from_sub_path = false
     [security]
     disable_initial_admin_creation = true
     secret_key = $__file{${base}/secret-key}
@@ -146,6 +167,11 @@ in {
       umask 077
       /usr/bin/install -d -o root -g _www -m 0750 ${base}
       /usr/bin/install -d -o _www -g _www -m 0700 ${base}/data
+      if [ ! -s ${base}/root-url ]; then
+        echo http://127.0.0.1:3000/ > ${base}/root-url
+        chown root:_www ${base}/root-url
+        chmod 0640 ${base}/root-url
+      fi
     # 外部の定義は管理者が配置し、Grafana には読み取りだけを許可する。
     /usr/bin/install -d -o root -g _www -m 0750 \
       ${base}/dashboards ${base}/provisioning ${base}/provisioning/datasources
@@ -161,7 +187,7 @@ in {
   '';
   launchd.daemons.grafana.serviceConfig = {
     UserName = "_www";
-    ProgramArguments = [
+    ProgramArguments = waitForNix [
       "${pkgs.grafana}/bin/grafana" "server"
       "--homepath=${pkgs.grafana}/share/grafana"
       "--config=${config}"

@@ -1,0 +1,29 @@
+// Tailscale管理画面のJSON editorで使用する設定例。
+// <...> の3種類の値をMachinesに表示される各端末のTailscale IPv4に置き換える。
+// 端末の承認はDevice managementで別途設定する。
+{
+	"grants": [
+		// iPhone → Mac mini：HTTPからHTTPSへの転送、HTTPS、OpenCode
+		{
+			"src": ["<IPHONE_IPV4>"],
+			"dst": ["<MAC_MINI_IPV4>"],
+			"ip": ["tcp:80", "tcp:443", "tcp:4096"]
+		},
+		// Windows → Mac mini：上記に加えてmacOS標準のSSHを許可
+		{
+			"src": ["<WINDOWS_IPV4>"],
+			"dst": ["<MAC_MINI_IPV4>"],
+			"ip": ["tcp:22", "tcp:80", "tcp:443", "tcp:4096"]
+		}
+	],
+
+	// Tailscale SSHの既存ルール。Mac miniではTailscale SSHを起動しない。
+	"ssh": [
+		{
+			"action": "check",
+			"src": ["autogroup:member"],
+			"dst": ["autogroup:self"],
+			"users": ["autogroup:nonroot", "root"]
+		}
+	]
+}

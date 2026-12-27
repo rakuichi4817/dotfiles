@@ -1,5 +1,10 @@
 { pkgs, ... }:
 let
+  # 起動直後は /nix が未マウントのため、macOS のシェルから待機する。
+  waitForNix = args: [
+    "/bin/sh" "-c" ''/bin/wait4path /nix/store && exec "$@"'' "wait-for-nix"
+  ] ++ args;
+
   # Mac のメトリクスを収集し、ローカルの Prometheus に送る設定。
   # Nix はこの文字列から設定ファイルを生成する。
   collectorConfig = pkgs.writeText "otelcol-mac-mini.yaml" ''
@@ -55,7 +60,7 @@ let
           processors: [transform/process, batch]
           exporters: [otlphttp/prometheus]
   '';
-  # メトリクスは Collector から受信するため、外部へのスクレイプ先は設けない。
+  # Collector と GPU 収集スクリプトから OTLP で受信する。
   prometheusConfig = pkgs.writeText "prometheus-mac-mini.yml" ''
     global:
       scrape_interval: 15s
@@ -74,10 +79,18 @@ let
   '';
 in {
   imports = [ ./grafana.nix ];
+  _module.args.waitForNix = waitForNix;
+
+  launchd.daemons.mac-gpu.serviceConfig = {
+    UserName = "_www";
+    ProgramArguments = waitForNix [ "${pkgs.python3}/bin/python3" "-I" "${./gpu.py}" ];
+    RunAtLoad = true;
+    StartInterval = 15;
+  };
 
   # launchd は macOS の常駐プロセス管理機構。停止時には再起動を試みる。
   launchd.daemons.prometheus.serviceConfig = {
-    ProgramArguments = [ "${startPrometheus}" ];
+    ProgramArguments = waitForNix [ "${startPrometheus}" ];
     RunAtLoad = true;
     KeepAlive = true;
     StandardOutPath = "/var/log/prometheus.log";
@@ -85,7 +98,7 @@ in {
   };
   # Collector も常駐させ、Prometheus へ継続的にメトリクスを送る。
   launchd.daemons.otelcol.serviceConfig = {
-    ProgramArguments = [
+    ProgramArguments = waitForNix [
       "${pkgs.opentelemetry-collector-contrib}/bin/otelcol-contrib"
       "--config=${collectorConfig}"
     ];

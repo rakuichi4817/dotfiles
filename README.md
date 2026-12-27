@@ -23,7 +23,8 @@ bash macos/bootstrap.sh
 ### 3. 初期設定
 
 - Bitwardenにログインし、SSH Agentを有効化
-- Tailscaleにログイン
+- Tailscaleにログインし、[Machines](https://console.tailscale.com/admin/machines)で新しい端末を承認
+- 登録した端末のTailscale IPv4を確認し、必要に応じて[アクセス制御（Grants）](docs/remote-access.md#tailscale)を更新
 - 接続元のSSH公開鍵を `~/.ssh/authorized_keys` に登録
 
 詳細は[リモートアクセス](docs/remote-access.md)を参照。

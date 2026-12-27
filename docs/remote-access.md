@@ -6,9 +6,29 @@ WindowsからTailscale経由でMac miniへSSH接続。SSHサーバーは公開�
 
 ### Tailscale
 
-Mac miniとWindowsにTailscaleをインストールし、同じtailnetにログイン。MacではHomebrewの `tailscale-app` を導入。Windowsは[公式ダウンロード](https://tailscale.com/download/windows)を利用。
+Mac mini、Windows、iPhoneを同じtailnetに登録する。MacではHomebrewの `tailscale-app` を導入。Windowsは[公式ダウンロード](https://tailscale.com/download/windows)を利用。
 
-接続先のTailscale IPまたはMagicDNS名はTailscaleアプリで確認。再起動後の接続にはアプリの起動・ログインが必要。FileVault解除が必要な場合、遠隔接続前にローカル解除が必要なことあり。
+端末の承認とアクセス制御（Grants）はTailscaleの管理画面で設定する。Nixの設定を適用しても、このポリシーは更新されない。
+
+| 接続元 | 接続先 | 許可するTCPポート |
+| --- | --- | --- |
+| iPhone | Mac mini | 80（HTTPSへの転送）、443（ホーム画面・ブログ）、4096（OpenCode） |
+| Windows | Mac mini | 22（macOS標準のSSH）、80、443、4096 |
+
+Mac miniからWindowsやiPhoneへの新規接続は許可しない。ブログはHTTPS経由で閲覧できるが、Hugoの1313番への直接接続は許可しない。自宅LAN経由の通信はこのポリシーの対象外。
+
+#### 初回設定・端末の交換
+
+1. [Device management](https://console.tailscale.com/admin/settings/device-management)で **Manually approve new devices** を有効にする。
+2. 新しい端末でログインし、[Machines](https://console.tailscale.com/admin/machines)で端末と所有者を確認して承認する。再登録時はTailscale IPv4（`100.x.x.x`）が変わっていないか確認する。
+3. [JSON editor](https://console.tailscale.com/admin/acls/file)で現在のポリシーを控える。
+   - 初回：[設定例](../config/tailscale/policy.hujson.example)の `<IPHONE_IPV4>`、`<WINDOWS_IPV4>`、`<MAC_MINI_IPV4>` をすべて各端末のTailscale IPv4に置き換え、`grants` を反映する。
+   - 端末の交換時：既存のルールで該当するIPだけを更新する。
+4. `grants` と `acls` に全通信を許可するルールが残っていないか確認して保存する。許可は合算されるため、全許可を残したまま個別のルールを追加しても制限はかからない。ほかの設定は保持する。
+
+実際のIPや認証キーはリポジトリに保存しない。機種変更後は使わなくなった端末をMachinesから削除する。
+
+接続先にはMac miniのTailscale IPまたはMagicDNS名を使う。Mac miniの再起動後はTailscaleの起動・ログインが必要。FileVaultの解除にローカル操作が必要な場合がある。
 
 ## Mac miniへSSH接続
 
@@ -82,16 +102,18 @@ command -v npiperelay.exe
 
 Mac上でOpenTelemetry Collector、Prometheus、Grafanaがlaunchdで常駐。Collectorが15秒ごとに収集し、Prometheusに送信する。Prometheusの保存先は `/var/db/prometheus`。保持期間は15日、保存サイズの目安は2 GB。WALなどにより実使用量が上限を超える場合あり。
 
-| 画面 | Macから | Tailscale接続中の別端末から |
+| 画面 | Mac miniから | Tailscale経由の直接接続 |
 | --- | --- | --- |
-| Grafana | `http://127.0.0.1:3000` | `http://<MacのTailscale IPまたはMagicDNS名>:3000` |
-| Prometheus | `http://127.0.0.1:9090` | `http://<MacのTailscale IPまたはMagicDNS名>:9090` |
+| Grafana | homelab 適用後は `https://<DOMAIN>/grafana/` | 3000番への直接接続は不可 |
+| Prometheus | `http://127.0.0.1:9090` | 許可しない |
 
-両方とも `0.0.0.0` で待ち受けるため、ファイアウォール次第でLANからもアクセス可能。Tailscale限定ではない。Prometheusは認証なし。Grafanaは匿名閲覧（Viewer）を有効にしている。到達できる人はダッシュボードの閲覧に加えてPrometheusへのクエリも実行できる。信頼できるネットワークからのみアクセスを許可すること。
+Grafana はループバックで匿名閲覧（Viewer）を許可する。初回は `http://127.0.0.1:3000/` で利用できる。homelab の `monitoring/install.sh` が `/var/db/grafana/root-url` を設定した後は、Tailscale Serve と Caddy の本人限定ルートを使う。Nix の再適用でもこのファイルを保持する。Prometheus は引き続き認証なしで `0.0.0.0:9090` を使うため、信頼できるネットワークからのみ接続を許可すること。
 
-自宅LANとTailscaleからの利用を想定。GrafanaのログインフォームとBasic認証を無効にし、初期管理者は作成しない。永続データは `/var/db/grafana/data` に保存される。
+GrafanaのログインフォームとBasic認証を無効にし、初期管理者は作成しない。永続データは `/var/db/grafana/data` に保存される。
 
-ホームの「Mac mini」でCPU使用率、メモリ、ディスク使用率、ネットワーク送受信速度を確認する。ネットワークは `en0` などの合計で、VPNの仮想インターフェースは含めない。ダッシュボードとデータソースは `macos/nix/grafana.nix` で管理する。起動できない場合は `launchctl print system/org.nixos.grafana` と `sudo tail /var/db/grafana/data/grafana{,.error}.log` で確認する。
+ホームの「Mac mini · システム」と Prometheus データソースは `macos/nix/grafana.nix` で管理する。External フォルダの Caddy、通信先と Loki データソースは homelab 側で管理する。3枚は `homelab` タグで相互にリンクする。起動できない場合は `launchctl print system/org.nixos.grafana` と `sudo tail /var/db/grafana/data/grafana{,.error}.log` で確認する。
+
+`org.nixos.mac-gpu` が15秒ごとに `macos/nix/gpu.py` を起動する。`ioreg` から取得した Mac 全体の GPU 使用率、使用中・割り当て済みの共有メモリと、`sysctl` のメモリプレッシャー（1 正常、2 警告、4 危険）を Prometheus の OTLP 受信口へ送る。GPU メモリはシステムメモリと重複するため合算しない。ネットワークは `en0` などの合計で、VPN の仮想インターフェースは含めない。
 
 下段にはディスク空き容量とスワップの推移、メモリ・CPUのプロセス別上位10件を表示する。スワップはmacOSが自動管理し、未確保なら合計も使用量も0になる。
 
